@@ -15,7 +15,7 @@
 
     string checkSortByTitle = mediaSortBy == MediaSortBy.Title ? "fa-check" : "";
     string checkSortByDate = mediaSortBy == MediaSortBy.PublishDate ? "fa-check" : "";
-
+    string checkSortByLikes = mediaSortBy == MediaSortBy.Likes ? "fa-check" : "";
     string iconSortBy = "";
     string iconSortByTitle = "";
 
@@ -23,6 +23,7 @@
     {
         case MediaSortBy.Title: iconSortBy = "fa-solid fa-t"; iconSortByTitle = "Tri des vidéos par titre"; break;
         case MediaSortBy.PublishDate: iconSortBy = "fa-regular fa-calendar"; iconSortByTitle = "Tri des vidéos par date de publication"; break;
+        case MediaSortBy.Likes: iconSortBy = "fa-regular fa-thumbs-up"; iconSortByTitle = "Trier par j’aime "; break;
     }
 
     bool userConnected = Models.User.ConnectedUser != null;
@@ -30,6 +31,16 @@
     bool userCanWrite = userConnected ? Models.User.ConnectedUser.CanWrite : false;
 
     string index = RouteConfig.DefaultAction();
+    string noms = "";
+    int detailsLikes = 0;
+    List<WebApplication.Models.Like> likeList = new List<WebApplication.Models.Like>();
+    if (currentMediaId != 0)
+    {
+        noms = DAL.DB.Medias.Get(currentMediaId).GetLikedNames();
+        likeList = DAL.DB.Medias.Get(currentMediaId).GetLikesCount;
+        detailsLikes = likeList.Count;
+    }
+
 }
 
 <div class="section roundedBorder">
@@ -124,6 +135,10 @@
                                 <i class="menuIcon fa @checkSortByTitle"></i>
                                 <a href="/Medias/SetMediaSortBy?mediaSortBy=@MediaSortBy.Title">Trier par titre</a>
                             </div>
+                            <div class="dropdown-item item-layout">
+                                <i class="menuIcon fa @checkSortByLikes"></i>
+                                <a href="/Medias/SetMediaSortBy?mediaSortBy=@MediaSortBy.Likes">Trier par j’aime </a>
+                            </div>
 
                             <div class="dropdown-divider"></div>
 
@@ -137,6 +152,20 @@
                 break;
             case "details":
                 <div id="mainMenuPanel" class="menu">
+                    <div id="likePanel" @*style="display: flex; justify-content: flex-end; gap: 5px; align-items: center; padding-right: 4px; cursor: pointer; color: dodgerblue"*@>
+                        <span title="@noms">@detailsLikes</span>
+                        @*le media est liked*@
+                        @if (likeList.ToList().Where(like => like.UserId == Models.User.ConnectedUser.Id).FirstOrDefault() != null)
+                        {
+                            <i class="cmdIconSmall fa fa-thumbs-up toggleLikeCmd" mediaId="@currentMediaId"></i>
+                        }
+                        @*le media nest pas liked*@
+                        else
+                        {
+                            <i class="cmdIconSmall fa-regular fa-thumbs-up toggleLikeCmd" mediaId="@currentMediaId"></i>
+                        }
+
+                    </div>
                     @if ((bool)Session["UserCanEditCurrentMedia"] && userCanWrite)
                     {
                         <a href="/@controller/Edit" class="cmdIcon fa fa-pen-to-square" title="Modifier..."></a>
@@ -182,6 +211,9 @@
 {
     <div class="flex">
         <input type="search" id="searchInput" class="section roundedBorder flexItem" value="@searchString" placeholder="Recherche...">
+        <div id="userSelectPanel" class="flexItem">
+            @{ Html.RenderPartial("GetMediasUsersList"); }
+        </div>
         <div id="categorySelectPanel" class="flexItem">
             <!-- Dynamically refreshed -->
             @{ Html.RenderPartial("GetMediasCategoriesList"); }

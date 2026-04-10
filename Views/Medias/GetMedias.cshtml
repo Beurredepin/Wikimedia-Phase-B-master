@@ -1,5 +1,4 @@
-﻿@model IEnumerable<Models.Media>
-
+﻿﻿@model IEnumerable<Models.Media>
 @{
     if (Model.Count() != 0)
     {
@@ -7,6 +6,7 @@
         foreach (var media in Model)
         {
             bool writeAccess = Models.User.ConnectedUser.IsAdmin || media.OwnerId == connectedId;
+            List<WebApplication.Models.Like> likes = media.GetLikesCount;
 
             <div class="mediaLayout">
                 <a href="/Medias/Details/@media.Id" title="Voir les détails de @media.Title" style="text-decoration:none; width:100% !important">
@@ -14,7 +14,9 @@
                          style="background-image:url('https://img.youtube.com/vi/@media.YoutubeId/mqdefault.jpg'); padding:6px; display:flex; flex-flow:row-reverse ">
                         <div class="UserSmallAvatar transparentBackground"
                              style="background-image: url('@media.Owner.Avatar'); border:0.1px solid white;"
-                             title="Ajouté par @media.Owner.Name"></div>
+                             title="Ajouté par @media.Owner.Name">
+
+                        </div>
                         @if (writeAccess && media.Shared)
                         {
                             <div class="UserSmallAvatar transparentBackground" style="background-image: url('/Content/UI-Images/shared.png'); margin-right:6px;" title="partagée"></div>
@@ -29,8 +31,23 @@
 
                     <div style="margin-left: 4px; color: gray; font-size: 0.65em">@media.Category  @Helper.When(media.PublishDate) </div>
 
-                   
+                    <div style="display: flex; justify-content: flex-end; gap: 5px; align-items: center; padding-right: 4px; cursor: pointer; color: dodgerblue">
+                        <span title="@media.GetLikedNames()">@media.GetLikesCount.Count</span>
+                        @*le media est liked*@
+                        @if (@likes.ToList().Where(like => like.UserId == Models.User.ConnectedUser.Id).FirstOrDefault() != null)
+                        {
+                            <i class="cmdIconSmall fa fa-thumbs-up toggleLikeCmd" mediaId="@media.Id"></i>
+                        }
+                        @*le media nest pas liked*@
+                        else
+                        {
+                            <i class="cmdIconSmall fa-regular fa-thumbs-up toggleLikeCmd" mediaId="@media.Id"></i>
+                        }
+
+                    </div>
+
                 </div>
+
             </div>
         }
     }

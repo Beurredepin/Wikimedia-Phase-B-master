@@ -4,10 +4,11 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Web;
+using WebApplication.Models;
 
 namespace Models
 {
-    public enum MediaSortBy { Title, PublishDate }
+    public enum MediaSortBy { Title, PublishDate, Likes }
 
     public class Media : Record
     {
@@ -21,6 +22,18 @@ namespace Models
         public bool Shared { get; set; } = true;
         [JsonIgnore]
         public User Owner => DB.Users.Get(OwnerId).Copy();
+        public List<Like> GetLikesCount => this.Id != 0 ? DB.Likes.ToList().Where(l => l.MediaId == this.Id).ToList() : new List<Like>();
+        public string GetLikedNames()
+        {
+            List<WebApplication.Models.Like> likes = this.GetLikesCount;
+            string noms = "Usagers qui ont aimer ce media : ";
+            for (int i = 0; i < likes.Count; i++)
+            {
+
+                noms += "\n" + DAL.DB.Users.Get(likes[i].UserId).Name;
+            }
+            return noms;
+        }
 
         public override bool IsValid()
         {

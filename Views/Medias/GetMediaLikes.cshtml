@@ -1,0 +1,22 @@
+﻿@model IEnumerable<WebApplication.Models.Like>
+@{
+    int idMedia = (int)Session["CurrentMediaId"];
+    Media media = DAL.DB.Medias.Get(idMedia);
+    List<WebApplication.Models.Like> likes = media.GetLikesCount;
+}
+
+<div style="display: flex; justify-content: flex-end; gap: 5px; align-items: center; padding-right: 4px; cursor: pointer; color: dodgerblue">
+    <span title="@media.GetLikedNames()">@media.GetLikesCount.Count</span>
+    @*le media est liked*@
+    @if (@likes.ToList().Where(like => like.UserId == Models.User.ConnectedUser.Id).FirstOrDefault() != null)
+    {
+        <i class="cmdIconSmall fa fa-thumbs-up toggleLikeCmd" mediaId="@media.Id"></i>
+    }
+    @*le media nest pas liked*@
+    else
+    {
+        <i class="cmdIconSmall fa-regular fa-thumbs-up toggleLikeCmd" mediaId="@media.Id"></i>
+    }
+
+</div>
+

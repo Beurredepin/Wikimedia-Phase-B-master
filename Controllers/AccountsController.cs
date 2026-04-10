@@ -7,6 +7,7 @@ using System.Linq;
 using System.Net;
 using System.Web;
 using System.Web.Mvc;
+using WebApplication.Models;
 using Wikimedia;
 using static Controllers.AccessControl;
 
@@ -380,6 +381,20 @@ namespace Controllers
                 User user = DB.Users.Get(id);
                 if (user != null)
                 {
+                    //cascade delete
+                    // get tout les likes
+                   List<Like> likes = DB.Likes.ToList().Where(l => l.UserId == id).ToList();
+                   foreach (Like lik in likes) 
+                   {
+                       DB.Likes.Delete(lik.Id);
+                   }
+                    // get tout les medias
+                    List<Media> medias = DB.Medias.ToList().Where(m => m.OwnerId == id).ToList();
+                    foreach(Media media in medias)
+                    {
+                        DB.Medias.Delete(media.Id);
+                    }
+
                     DB.Events.Add("DeleteUser " + user.Name);
                     string message = "Votre compte a été effacé par l'administrateur du site.";
                     DB.Users.Delete(id);

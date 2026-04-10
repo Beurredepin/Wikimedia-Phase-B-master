@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
 using System.Web.Mvc;
+using WebApplication.Models;
 using static Controllers.AccessControl;
 
 [UserAccess(Access.View)]
@@ -22,6 +23,7 @@ public class MediasController : Controller
         if (Session["Search"] == null) Session["Search"] = false;
         if (Session["SearchString"] == null) Session["SearchString"] = "";
         if (Session["SelectedCategory"] == null) Session["SelectedCategory"] = "";
+        if (Session["SelectedUser"] == null) Session["SelectedUser"] = "";
         if (Session["Categories"] == null) Session["Categories"] = DB.Medias.MediasCategories();
         if (Session["SortByTitle"] == null) Session["SortByTitle"] = true;
         if (Session["MediaSortBy"] == null) Session["MediaSortBy"] = MediaSortBy.PublishDate;
@@ -63,6 +65,10 @@ public class MediasController : Controller
                 string SelectedCategory = (string)Session["SelectedCategory"];
                 if (SelectedCategory != "")
                     result = result.Where(c => c.Category == SelectedCategory);
+
+                string selectedUser = (string)Session["SelectedUser"];
+                if (selectedUser != "")
+                    result = result.Where(u => u.Owner.Name == selectedUser);
             }
 
 
@@ -74,6 +80,8 @@ public class MediasController : Controller
                         result = result.OrderBy(c => c.Title); break;
                     case MediaSortBy.PublishDate:
                         result = result.OrderBy(c => c.PublishDate); break;
+                    case MediaSortBy.Likes:
+                        result = result.OrderBy(c => c.GetLikesCount.Count); break;
                 }
             }
             else
@@ -84,6 +92,8 @@ public class MediasController : Controller
                         result = result.OrderByDescending(c => c.Title); break;
                     case MediaSortBy.PublishDate:
                         result = result.OrderByDescending(c => c.PublishDate); break;
+                    case MediaSortBy.Likes:
+                        result = result.OrderByDescending(c => c.GetLikesCount.Count); break;
                 }
             }
             if (result.Count() < nbItems + index)
@@ -169,6 +179,23 @@ public class MediasController : Controller
     }
     // This action produce a partial view of Medias
     // It is meant to be called by an AJAX request (from client script)
+    public ActionResult GetMediasUsersList(bool forceRefresh = false)
+    {
+        try
+        {
+            InitSessionVariables();
+            bool search = (bool)Session["Search"];
+            if (search)
+            {
+                return PartialView();
+            }
+            return null;
+        }
+        catch (System.Exception ex)
+        {
+            return Content("Erreur interne" + ex.Message, "text/html");
+        }
+    }
     public ActionResult GetMediaDetails(bool forceRefresh = false)
     {
         try
@@ -177,7 +204,7 @@ public class MediasController : Controller
 
             int mediaId = (int)Session["CurrentMediaId"];
             Media Media = DB.Medias.Get(mediaId);
-            if (DB.Users.HasChanged || DB.Medias.HasChanged || forceRefresh)
+            if (DB.Users.HasChanged || DB.Medias.HasChanged || DB.Likes.HasChanged || forceRefresh)
             {
                 return PartialView(Media);
             }
@@ -188,14 +215,13 @@ public class MediasController : Controller
             return Content("Erreur interne" + ex.Message, "text/html");
         }
     }
+
     public ActionResult GetMedias(bool forceRefresh = false)
     {
         {
             try
             {
-                if (DB.Users.HasChanged ||
-                    DB.Medias.HasChanged ||
-                    forceRefresh)
+                if (DB.Users.HasChanged || DB.Medias.HasChanged || DB.Likes.HasChanged || forceRefresh)
                 {
                     InitSessionVariables();
                     int pageNum = (int)Session["pageNum"];
@@ -211,6 +237,7 @@ public class MediasController : Controller
             }
         }
     }
+
     public ActionResult List()
     {
         ResetCurrentMediaInfo();
@@ -255,6 +282,37 @@ public class MediasController : Controller
         ResetMediasPaging();
         Session["SelectedCategory"] = value;
         return RedirectToAction("List");
+    }
+    public ActionResult SetSearchUser(string value)
+    {
+        ResetMediasPaging();
+        Session["SelectedUser"] = value;
+        return RedirectToAction("List");
+    }
+    public ActionResult GetMediaLikes()
+    {
+        int idMedia = (int)Session["CurrentMediaId"];
+        ViewBag.IdMedia = idMedia;
+        List<Like> likes = DB.Likes.ToList().Where(like => like.MediaId == idMedia).ToList();
+        return PartialView(likes);
+    }
+    public ActionResult ToggleMediaLike(int id)
+    {
+        int userId = Models.User.ConnectedUser.Id;
+        Like like = DB.Likes.ToList().Where(l => l.UserId == userId && l.MediaId == id).FirstOrDefault();
+        if (like != null)
+        {
+            DB.Likes.Delete(like.Id);
+        }
+        else
+        {
+            Like newLike = new Like();
+            newLike.MediaId = id;
+            newLike.UserId = userId;
+            DB.Likes.Add(newLike);
+        }
+
+        return null;
     }
     public ActionResult About()
     {

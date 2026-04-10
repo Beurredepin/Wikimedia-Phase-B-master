@@ -31,5 +31,38 @@
     "Notify": true,
     "Avatar": "/App_Assets/Users/c244cacf-23e2-4699-8eaf-846ce036fa2e.png",
     "Id": 3
+  },
+  {
+    "Name": "patate",
+    "Email": "patate@app.net",
+    "Password": "kq9j5EGuy6Sg1BtvjaHaoreuGF8W/mYeX3aZRlVqs5M=2ogfBXqg7wYlC8e5VdVVSLBQfN4=",
+    "Access": 2,
+    "Blocked": false,
+    "Verified": true,
+    "Notify": true,
+    "Avatar": "/App_Assets/Users/afd34e0d-9d68-4dd2-b80e-e40a061bd72a.jpeg",
+    "Id": 4
+  },
+  {
+    "Name": "onion",
+    "Email": "onion@app.net",
+    "Password": "wSnBK3sBfgOr/IZF+I2EQWXl84BugvYVBDlAKGHE2QY=B6Idun5hdSe2aLJKlM+KEg3qxjU=",
+    "Access": 2,
+    "Blocked": false,
+    "Verified": true,
+    "Notify": true,
+    "Avatar": "/App_Assets/Users/4d2e69aa-ef8a-4d88-8ada-bab70cd92868.jpeg",
+    "Id": 5
+  },
+  {
+    "Name": "kiwi",
+    "Email": "kiwi@app.net",
+    "Password": "MFkAlAxIv/xO0zgcPEtMZJ5XYZo4q6C6niWKa/vJOOA=sl9XLNKu7FNYEUFkqpz/Zhhnm2A=",
+    "Access": 2,
+    "Blocked": false,
+    "Verified": true,
+    "Notify": true,
+    "Avatar": "/App_Assets/Users/d868f47c-6e27-4630-979a-485c85212786.jpeg",
+    "Id": 7
   }
 ]

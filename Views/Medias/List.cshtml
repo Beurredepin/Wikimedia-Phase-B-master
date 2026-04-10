@@ -1,37 +1,45 @@
-﻿@{ 
+﻿﻿@{
     ViewBag.PageTitle = "Wikimedia";
     string search = Session["Search"] != null ? ((bool)Session["Search"]).ToString() : false.ToString();
 }
 
 <div id="MediaListPanel" class="mediaListLayout">
-   
+    <!-- Periodicaly refreshed by object contactListPanel of class AutoRefreshedPanel -->
 </div>
 
 @section Scripts {
     <script>
-
         let mediasListAutoRefreshPanel = null;
-        let categoriesSelectAutoRefreshPanel = null;
-        let loadMoreTriggerMargin = 10;
-        let pauseScrollEvent = false;
+let categoriesSelectAutoRefreshPanel = null;
+let usersSelectAutoRefresh = null
+let loadMoreTriggerMargin = 10;
+let pauseScrollEvent = false;
 
         $(() => {
             newSession(600);
-            setCurrentPageLimit();
-
-            mediasListAutoRefreshPanel =
+            //setCurrentPageLimit();
+    let loadMoreTriggerMargin = 10;
+    let pauseScrollEvent = false;
+          let  mediasListAutoRefreshPanel =
                 new AutoRefreshedPanel(
                     "MediaListPanel",
                     "/Medias/GetMedias",
                     10,
                     mediasListPostRefresh);
 
-            categoriesSelectAutoRefreshPanel =
+           let categoriesSelectAutoRefreshPanel =
                 new AutoRefreshedPanel(
                     "categorySelectPanel",
                     "/Medias/GetMediasCategoriesList",
                     -1 /* manually refreshed */,
                     categoriesSelectPostRefresh);
+
+           let usersSelectAutoRefreshPanel =
+                new AutoRefreshedPanel(
+                    "userSelectPanel",
+                    "/Medias/GetMediasUsersList",
+                    -1 /* manually refreshed */,
+                    userSelectPostRefresh);
 
             let keywordsOnchangeTimer = null;
             let resizeTimer = null;
@@ -39,7 +47,7 @@
             let minKeywordLenth = 3;
 
             // install rezise viewport event handler in orther to set Medias/List vue firstpage size
-            $(window).on('resize', function (e) {
+            $(window).on('resize', function(e) {
                 mediasListAutoRefreshPanel.pause();
                 clearTimeout(resizeTimer);
                 resizeTimer = setTimeout(() => {
@@ -54,26 +62,17 @@
                 let nbRows = 4; // default value that will change with windows.resize events
                 let pageSize = nbRows * nbColumns + nbColumns;
                 let mediaLayout = $(".mediaLayout").first();
-                let mediaDefaultOuterHeight = 240; // hauteur d'un item au zoom 100%
 
                 if (mediaLayout != null) {
-                    if (mediaLayout.outerHeight() != undefined) {
-                        mediaDefaultOuterHeight = mediaLayout.outerHeight();
-                    }
-                    let nbRows = Math.round($("#mainContentPanel").innerHeight() / mediaDefaultOuterHeight);
+                    let nbRows = Math.round($("#mainContentPanel").innerHeight() / mediaLayout.outerHeight());
                     pageSize = nbRows * nbColumns + nbColumns /* make sure to always have a content overflow */;
                 }
-                $.ajax({ url: `/Medias/SetFirstPageSize?pageSize=${pageSize}` });
+                console.log("pageSize ", pageSize)
+                if (pageSize != NaN)
+                    $.ajax({ url: `/Medias/SetFirstPageSize?pageSize=${pageSize}` });
             }
-
-            function showPageNumber() {
-                let scrollPanel = $("#mainContentPanel");
-                let pageNumber = Math.round(scrollPanel.scrollTop() / scrollPanel.outerHeight()) + 1;
-                $("#pageNumber").html("page - " + pageNumber);
-            }
-
             // Load on demand handling (infinite scroll)
-            $("#mainContentPanel").scroll(function () {
+            $("#mainContentPanel").scroll(function() {
                 let scrollPanel = $(this);
                 if (!pauseScrollEvent) {
                     if ((scrollPanel.scrollTop() + scrollPanel.outerHeight() >= $("#MediaListPanel").outerHeight() - loadMoreTriggerMargin)) {
@@ -89,37 +88,37 @@
                         })
                     }
                 }
-                showPageNumber();
             })
-            $("#searchInput").on('keyup', function () {
+            $("#searchInput").on('keyup', function() {
                 clearTimeout(keywordsOnchangeTimer);
                 /* delay request by 0.5 seconds */
                 keywordsOnchangeTimer = setTimeout(() => {
                     window.location = "/Medias/SetSearchString?value=" + $("#searchInput").val();
                 }, 1000 /* 1 seconds */);
             });
-            $("#searchInput").on('search', function () { /* click on clear */
+            $("#searchInput").on('search', function() { /* click on clear */
                 clearTimeout(keywordsOnchangeTimer);
                 window.location = "/Medias/SetSearchString?value=" + $("#searchInput").val();
             });
-            $("#searchInput").on("focus", function () {
+            $("#searchInput").on("focus", function() {
                 mediasListAutoRefreshPanel.pause();
             });
-            $("#searchInput").on("blur", function () {
+            $("#searchInput").on("blur", function() {
                 mediasListAutoRefreshPanel.restart();
             });
 
             function mediasListPostRefresh(fromRefresh = true) {
                 if (fromRefresh) {
                     categoriesSelectAutoRefreshPanel.refresh(true);
+                    usersSelectAutoRefreshPanel.refresh(true);
                     $(".toggleLikeCmd").off();
-                    $(".toggleLikeCmd").click(function (e) {
+                    $(".toggleLikeCmd").click(function(e) {
                         mediasListAutoRefreshPanel.command("/Medias/ToggleMediaLike/" + $(this).attr("mediaId"));
                         e.preventDefault();
                     });
                 }
                 $(".mediaThumbnail").off();
-                $(".mediaThumbnail").on("click", function () {
+                $(".mediaThumbnail").on("click", function() {
                     let scrollPanel = $("#mainContentPanel");
                     sessionStorage.setItem("previousScrollPosition", scrollPanel.scrollTop());
                 })
@@ -145,20 +144,36 @@
                     }
                 }
             }
-
+             function userSelectPostRefresh() {
+        console.log("userSelectPostRefresh");
+        $("#userSelect").off();
+        $("#userSelect").on("focus", function() {
+            mediasListAutoRefreshPanel.pause();
+        });
+        $("#userSelect").on("blur", function() {
+            mediasListAutoRefreshPanel.restart();
+        });
+        $("#userSelect").on('change', function() {
+           window.location = "/Medias/SetSearchUser?value=" + $("#userSelect").val();
+        });
+    }
             function categoriesSelectPostRefresh() {
-
+                                console.log("categorieSelectPostRefresh");
                 $("#categorySelect").off();
-                $("#categorySelect").on("focus", function () {
+                $("#categorySelect").on("focus", function() {
                     mediasListAutoRefreshPanel.pause();
                 });
-                $("#categorySelect").on("blur", function () {
+                $("#categorySelect").on("blur", function() {
                     mediasListAutoRefreshPanel.restart();
                 });
-                $("#categorySelect").on('change', function () {
-                    window.location = "/Medias/SetSearchCategory?value=" + $("#categorySelect").val();
+                $("#categorySelect").on('change', function() {
+                  window.location = "/Medias/SetSearchCategory?value=" + $("#categorySelect").val();
                 });
             }
+
+
+
+
         })
     </script>
 }
